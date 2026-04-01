@@ -1,4 +1,6 @@
+import { workflowClient } from "../config/upstash.js";
 import Subscription from "../models/subscription.model.js";
+import { SERVER_URL } from "../config/env.js";
 
 export const createSubscription = async (req, res, next) => {
   try {
@@ -6,10 +8,21 @@ export const createSubscription = async (req, res, next) => {
       ...req.body,
       user: req.user._id,
     });
+
+    const workflowRunId = await workflowClient.trigger({
+      url: `${SERVER_URL}/api/v1/workflows/subscription/reminder`,
+      body: {
+        subscriptionId: subscription._id,
+      },
+    });
+
+    console.log("Workflow triggered with ID:", workflowRunId);
+
     res.status(201).json({
       success: true,
       message: "Subscription created successfully!",
       data: subscription,
+      workflowRunId: workflowRunId, // Include the workflow run ID in the response for reference
     });
   } catch (error) {
     next(error);

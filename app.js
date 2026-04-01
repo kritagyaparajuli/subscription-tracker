@@ -4,6 +4,7 @@ import { PORT } from "./config/env.js";
 import usersRouter from "./routes/users.routes.js";
 import authRouter from "./routes/auth.routes.js";
 import subscriptionsRouter from "./routes/subscriptions.routes.js";
+import workflowRouter from "./routes/workflow.routes.js";
 import connectToDatabase from "./database/mongodb.js";
 import errorMiddleware from "./middlewares/error.middleware.js";
 import cookieParser from "cookie-parser";
@@ -21,9 +22,10 @@ app.use(arcjetMiddleware); // Apply ARCJET middleware to all routes (can be cust
 app.use("/api/v1/users", usersRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/subscriptions", subscriptionsRouter);
+app.use("/api/v1/workflows", workflowRouter);
 
 app.get("/", (req, res) => {
-  res.send("Welcome to subscription tracking API!");
+  res.send("Welcome To Subscription Tracking API!");
 });
 
 // 3. Error Middlewares LAST
