@@ -4,9 +4,6 @@ import User from "../models/users.model.js";
 
 const authorize = async (req, res, next) => {
   try {
-    const unauthorizedError = new Error("Unauthorized!");
-    unauthorizedError.statusCode = 401;
-
     let token;
     if (
       req.headers.authorization &&
@@ -14,20 +11,34 @@ const authorize = async (req, res, next) => {
     ) {
       token = req.headers.authorization.split(" ")[1];
     }
+    
     if (!token) {
-      throw unauthorizedError;
+      const error = new Error("Unauthorized! Token missing.");
+      error.statusCode = 401;
+      throw error;
     }
 
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = await User.findById(decoded.userId);
+    
+    // Optional: Select everything except the password and internal version key (-__v).
+    // This way, you don't accidentally pass sensitive information down the req object.
+    const user = await User.findById(decoded.userId).select("-password -__v");
 
-    if (!decoded || !user) {
-      throw unauthorizedError;
+    if (!user) {
+      const error = new Error("Unauthorized! User not found.");
+      error.statusCode = 401;
+      throw error;
     }
 
     req.user = user;
     next();
   } catch (error) {
+    // Check if the error is specifically related to the JWT (e.g., token expired or malformed)
+    // and assign a 401 status code so your generic error handler doesn't default to a 500.
+    if (error.name === "TokenExpiredError" || error.name === "JsonWebTokenError") {
+      error.statusCode = 401;
+    }
+    
     next(error);
   }
 };
